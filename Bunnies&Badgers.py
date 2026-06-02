@@ -34,20 +34,72 @@ shoot.set_volume(0.05)
 pygame.mixer.music.load('resources/audio/moonlight.wav')
 pygame.mixer.music.set_volume(0.25)
 
+DIFFICULTIES = [
+    {"name": "Easy", "duration": 60000, "arrows": 120, "badger_timer": 120, "badger_speed": 5},
+    {"name": "Medium", "duration": 90000, "arrows": 100, "badger_timer": 100, "badger_speed": 7},
+    {"name": "Hard", "duration": 120000, "arrows": 80, "badger_timer": 80, "badger_speed": 9},
+]
+
+
+def select_difficulty():
+    pygame.font.init()
+    titlefont = pygame.font.Font(None, 64)
+    buttonfont = pygame.font.Font(None, 44)
+    smallfont = pygame.font.Font(None, 24)
+    title = titlefont.render("Choose difficulty", True, (0, 0, 0))
+    buttons = []
+
+    while True:
+        screen.fill(0)
+        for x in range(width/grass.get_width()+1):
+            for y in range(height/grass.get_height()+1):
+                screen.blit(grass, (x*100, y*100))
+
+        titleRect = title.get_rect()
+        titleRect.centerx = screen.get_rect().centerx
+        titleRect.top = 70
+        screen.blit(title, titleRect)
+
+        buttons = []
+        for index, difficulty in enumerate(DIFFICULTIES):
+            label = buttonfont.render(difficulty["name"], True, (0, 0, 0))
+            detail = smallfont.render(
+                str(difficulty["duration"]/1000) + "s, " + str(difficulty["arrows"]) + " arrows",
+                True,
+                (0, 0, 0),
+            )
+            rect = pygame.Rect(width/2 - 110, 165 + index * 80, 220, 58)
+            pygame.draw.rect(screen, (0, 255, 255), rect)
+            screen.blit(label, (rect.centerx - label.get_width()/2, rect.top + 8))
+            screen.blit(detail, (rect.centerx - detail.get_width()/2, rect.top + 36))
+            buttons.append((rect, difficulty))
+
+        pygame.display.flip()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                exit(0)
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for rect, difficulty in buttons:
+                    if rect.collidepoint(event.pos):
+                        return difficulty
+
  
 # 4 - keep looping through
 def main():
+    difficulty = select_difficulty()
     keys = [False, False, False, False]
     playerpos=[100,100]
     acc=[0,0]
     arrows=[]
-    badtimer=100
+    badtimer=difficulty["badger_timer"]
     badtimer1=0
     badguys=[[640,100]]
     healthvalue=194
     timestart = pygame.time.get_ticks()
     pygame.mixer.music.play(-1, 0.0)
-    num_arrows = 100
+    num_arrows = difficulty["arrows"]
 
     running = 1
     exitcode = 0
@@ -86,7 +138,7 @@ def main():
        # 6.3 - Draw badgers
         if badtimer==0:
             badguys.append([640, random.randint(50,430)])
-            badtimer=100-(badtimer1*2)
+            badtimer=difficulty["badger_timer"]-(badtimer1*2)
             if badtimer1>=35:
                 badtimer1=35
             else:
@@ -94,7 +146,7 @@ def main():
         for badguy in list(badguys):
             if badguy[0]<-64:
                 badguys.remove(badguy)
-            badguy[0]-=7
+            badguy[0]-=difficulty["badger_speed"]
             # 6.3.1 - Attack castle
             badrect=pygame.Rect(badguyimg.get_rect())
             badrect.top=badguy[1]
@@ -118,7 +170,7 @@ def main():
             screen.blit(badguyimg, badguy)
         # 6.4 - Draw clock
         font = pygame.font.Font(None, 24)
-        time_remaining = 90000 - (pygame.time.get_ticks() - timestart)
+        time_remaining = difficulty["duration"] - (pygame.time.get_ticks() - timestart)
         survivedtext = font.render(str((time_remaining / 60000))+":"+str(time_remaining/1000%60).zfill(2), True, (0,0,0))
         textRect = survivedtext.get_rect()
         textRect.topright=[635,5]
@@ -175,7 +227,7 @@ def main():
             playerpos[0]+=5
         #10 - Win/Lose check
         timenow = pygame.time.get_ticks()
-        if timenow - timestart >=90000:
+        if timenow - timestart >=difficulty["duration"]:
             running=0
             exitcode=1
         if healthvalue<=0:
